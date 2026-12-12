@@ -8,6 +8,7 @@ const ctx = vm.createContext({ console });
 vm.runInContext(read('content.js') + '\n' + read('checkin-content.js') + `
 const S = {scene:'riverbank', sceneAll:true, member:true, screen:'home'};
 const sceneNow = () => SCENES.find(s => s.id === S.scene && s.photo) || null;
+const landing = () => S.screen === 'home' && !S.member;
 ` + part('const rgbOf =', 'let backdropFor'), ctx);
 const run = code => vm.runInContext(code, ctx);
 

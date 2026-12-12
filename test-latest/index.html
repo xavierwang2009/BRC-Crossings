@@ -2117,6 +2117,10 @@ Object.assign(I18N, {
   app_tour_settings: { en: "Make it yours", ht: "佈置成你喜歡的樣子", hs: "布置成你喜欢的样子" },
   app_tour_settings_body: { en: "In Me, open Settings to choose a background for the whole app, from quiet places to streets with people around, and to turn soft music on or off.", ht: "在「我」打開「設定」，為整個 App 選一個背景，從安靜的地方到有人來往的街道，也可以開關輕柔的音樂。", hs: "在「我」打开「设置」，为整个 App 选一个背景，从安静的地方到有人来往的街道，也可以开关轻柔的音乐。" },
 });
+Object.assign(I18N, {
+  continue_as: { en: "Continue as {name}", ht: "以 {name} 的身分繼續", hs: "以 {name} 的身份继续" },
+  start_over: { en: "Start over as someone new", ht: "以新身分重新開始", hs: "以新身份重新开始" },
+});
 // Shared by the staff editor and member guide directory in this browser.
 const StaffProfile = (() => {
   const key = 'brc-crossings:staff-preview:joel';
@@ -4156,7 +4160,10 @@ const TAB_ROOTS = ["home", "circles", "companion", "me"];
 const SECTION_OF = { settings: "me", dailyDone: "companion", phqIntro: "companion", phqResult: "companion", shop: "companion", circle: "circles" };
 const NO_TAB_BAR = ["daily", "phq","compose", "thread", "dm", "friendDm", "counselor"];
 /* Home is the public welcome page until the Member signs in or finishes setup; after that it is their own Home. */
-const landing = () => S.screen === "home" && !S.member;
+/* The welcome page opens the app every time, also for a returning Member; "Continue" takes them in.
+   Review links that carry ?parameters go straight in. */
+let atWelcome = !location.search;
+const landing = () => S.screen === "home" && (!S.member || atWelcome);
 function sectionTab() {
   if (TAB_ROOTS.includes(S.screen)) return S.screen;
   if (SECTION_OF[S.screen]) return SECTION_OF[S.screen];
@@ -4309,7 +4316,7 @@ const fxBits = [];
 })(0);
 /* The chosen scene also sits behind every page, under a veil of its own soft colour so words stay easy to read. */
 const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(",");
-const backdropOn = () => !!(sceneNow() && S.sceneAll && S.member && !["onboard", "counselor"].includes(S.screen));
+const backdropOn = () => !!(sceneNow() && S.sceneAll && S.member && !landing() && !["onboard", "counselor"].includes(S.screen));
 let backdropFor = null;
 function applyBackdrop() {
   const ph = document.querySelector("#phone"), bd = document.querySelector("#backdrop");
@@ -4722,7 +4729,8 @@ function homeHero() {
       ${HOME_FEATURES.map((f,i) => `<div class="orbit-item" data-orbit-item="${i}" data-clickable role="button" tabindex="0" aria-label="${t(f.title)}"><div class="orbit-item-inner"><span class="feature-photo${f.image ? ` feature-photo-${f.image}` : ""}" style="background-position:${f.position}" role="img" aria-label="${t(f.title)}"></span><span class="feature-label">${t(f.label)}</span></div></div>`).join("")}
       <div class="orbit-center-content" data-orbit-center></div>
     </div><div class="hero-orbit-controls"><button type="button" data-hero-step="-1" aria-label="${t("tour_previous")}">${icon("back")}</button><div class="hero-dots">${HOME_FEATURES.map((f,i) => `<button type="button" data-hero-index="${i}" aria-label="${t(f.title)}" aria-pressed="${S.heroFeature === i}"></button>`).join("")}</div><button type="button" data-hero-step="1" aria-label="${t("tour_next")}">${icon("chev")}</button><button type="button" data-hero-pause>${t(S.heroPaused ? "hero_resume" : "hero_pause")}</button></div>
-    <div class="hero-feature-copy" aria-live="polite" aria-atomic="true">${heroFeatureCopy()}</div><button class="btn primary block star-border" data-a="getStarted"><canvas class="star-border__light" aria-hidden="true"></canvas>${t("get_started")}</button><button class="btn quiet block star-border" data-a="signin"><canvas class="star-border__light" aria-hidden="true"></canvas>${t("hero_signin")}</button><button class="app-tour-launch" data-a="appTourStart">${t("app_tour_start")}</button></section>`;
+    <div class="hero-feature-copy" aria-live="polite" aria-atomic="true">${heroFeatureCopy()}</div>${S.member ? `<button class="btn primary block star-border" data-a="enterApp"><canvas class="star-border__light" aria-hidden="true"></canvas>${esc(t("continue_as", { name: callName() }))}</button><button class="btn quiet block star-border" data-a="getStarted"><canvas class="star-border__light" aria-hidden="true"></canvas>${t("start_over")}</button>`
+      : `<button class="btn primary block star-border" data-a="getStarted"><canvas class="star-border__light" aria-hidden="true"></canvas>${t("get_started")}</button><button class="btn quiet block star-border" data-a="signin"><canvas class="star-border__light" aria-hidden="true"></canvas>${t("hero_signin")}</button>`}<button class="app-tour-launch" data-a="appTourStart">${t("app_tour_start")}</button></section>`;
 }
 function mountHomeHero() {
   const root = document.querySelector('.feature-orbit');
@@ -4752,7 +4760,7 @@ function mountHomeHero() {
   heroCleanup = () => { borders.forEach(border => border.destroy()); engine.destroy(); motion.removeEventListener('change', syncPause); document.removeEventListener('visibilitychange', syncPause); };
 }
 function home() {
-  return S.member ? memberHome() : `<div class="scroll home-entry">${homeHero()}${installCard()}</div>`;
+  return !landing() ? memberHome() : `<div class="scroll home-entry">${homeHero()}${installCard()}</div>`;
 }
 /* ---------- install as an app ---------- */
 let installEvent = null;
@@ -5434,8 +5442,9 @@ const actions = {
   },
   // Setup opened from Home's Get started returns to Home from step 1, not to the older welcome tour.
   prev() { if (S.step <= 1 && S.stack.length) { back(); return; } S.step = Math.max(0, S.step - 1); render(true); },
-  getStarted() { Object.assign(S, { step: 1, age: false, terms: false, optMatch: false, optJournal: false, realName: "", nameShow: "anon", focuses: [], mainFocus: null, state: null, species: "otter", petName: "", companionChosen: false, match: null, joined: [] }); go("onboard"); },
-  signin() { Object.assign(S, { member: true, joined: S.joined.length ? S.joined : ["c1"], friendships: { kevin: "friend", ...S.friendships }, realName: "Lily Zhang", nameShow: "initials", companionChosen: true, petName: "Pebble", age: true, terms: true, optMatch: true, focuses: ["parenting"], mainFocus: "parenting", state: "TX", screen: "circles", stack: [] }); toast(t("sign_in_na"), "me"); render(true); },
+  enterApp() { atWelcome = false; S.screen = "home"; S.stack = []; render(true); },
+  getStarted() { atWelcome = false; Object.assign(S, { step: 1, age: false, terms: false, optMatch: false, optJournal: false, realName: "", nameShow: "anon", focuses: [], mainFocus: null, state: null, species: "otter", petName: "", companionChosen: false, match: null, joined: [] }); go("onboard"); },
+  signin() { atWelcome = false; Object.assign(S, { member: true, joined: S.joined.length ? S.joined : ["c1"], friendships: { kevin: "friend", ...S.friendships }, realName: "Lily Zhang", nameShow: "initials", companionChosen: true, petName: "Pebble", age: true, terms: true, optMatch: true, focuses: ["parenting"], mainFocus: "parenting", state: "TX", screen: "circles", stack: [] }); toast(t("sign_in_na"), "me"); render(true); },
   lang(v) { S.lang = v; S.toast = null; S.practiceLanguage = ""; S.showOriginal = {}; render(); },
   flag(v, el) { S[v] = el.checked; render(); },
   flagOn(v) { S[v] = true; render(); },

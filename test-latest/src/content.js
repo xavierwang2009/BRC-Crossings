@@ -1136,3 +1136,7 @@ Object.assign(I18N, {
   app_tour_settings: { en: "Make it yours", ht: "佈置成你喜歡的樣子", hs: "布置成你喜欢的样子" },
   app_tour_settings_body: { en: "In Me, open Settings to choose a background for the whole app, from quiet places to streets with people around, and to turn soft music on or off.", ht: "在「我」打開「設定」，為整個 App 選一個背景，從安靜的地方到有人來往的街道，也可以開關輕柔的音樂。", hs: "在「我」打开「设置」，为整个 App 选一个背景，从安静的地方到有人来往的街道，也可以开关轻柔的音乐。" },
 });
+Object.assign(I18N, {
+  continue_as: { en: "Continue as {name}", ht: "以 {name} 的身分繼續", hs: "以 {name} 的身份继续" },
+  start_over: { en: "Start over as someone new", ht: "以新身分重新開始", hs: "以新身份重新开始" },
+});
